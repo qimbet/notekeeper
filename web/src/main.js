@@ -527,8 +527,13 @@ $("#tags").onclick = () => run(async () => {
   await drawTags();
   $("#tag-menu").hidden = false;
 });
+$("#tags-clear").onclick = () => run(async () => {
+  ui.only = []; ui.hide = []; saveUi();
+  await refresh();
+  if (!$("#tag-menu").hidden) await drawTags();
+});
 // composedPath, because a clicked row is redrawn before the event gets here
-document.addEventListener("mousedown", (e) => { if (!e.composedPath().some((n) => n.id === "tag-menu" || n.id === "tags")) $("#tag-menu").hidden = true; });
+document.addEventListener("mousedown", (e) => { if (!e.composedPath().some((n) => n.id === "tag-menu" || n.id === "tags" || n.id === "tags-clear")) $("#tag-menu").hidden = true; });
 
 // ---------- toolbar, menus, keys
 function setLatex(on) {

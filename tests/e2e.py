@@ -184,6 +184,16 @@ def script(app):
     check("tag cleared", "tagged.md" in (yield from js(listed)))
     yield from js("$t.q('#tags').click()")
     yield 300
+    yield from js("$t.q('#tags').click()")
+    yield 700
+    yield from js("$t.q('#tag-menu [data-tag=project] .only').click()")
+    yield 700
+    yield from js("$t.q('#tags-clear').click()")
+    yield 700
+    got = yield from js("$t.q('#tags').textContent + '|' + document.querySelectorAll('#notes > li[data-rel]').length")
+    check("x clears tag filters", got.startswith("Tags ▾|") and got != "Tags ▾|1", got)
+    yield from shot("tagclear")
+    yield from js("$t.q('#tags').click()")
     (ROOT / "tagged.md").unlink()
 
     yield from js("const s = $t.q('#search'); s.value = 'thought'; s.oninput(); 1")
