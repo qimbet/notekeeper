@@ -208,7 +208,11 @@ def script(app):
     yield from js(delete + ".onmouseleave()")
     check("leaving disarms", (yield from js(delete + ".textContent")) == "Delete")
     check("button does not move", (yield from js(delete + ".offsetLeft + ',' + " + delete + ".offsetTop")) == width, width)
-    yield from js(delete + ".click(); " + delete + ".click(); 1")
+    yield from js(delete + ".click()")
+    fit = yield from js("const a = $t.item('g2.md').querySelector('.actions'), b = [...a.children]; (new Set(b.map(x => x.offsetTop)).size) + ',' + (a.scrollWidth <= a.clientWidth) + ',' + b.every(x => x.scrollWidth <= x.clientWidth)")
+    check("actions fit one row", fit == "1,true,true", fit)
+    yield from shot("actions")
+    yield from js(delete + ".click(); 1")
     yield 900
     check("double click deletes", not (ROOT / "g2.md").exists() and (yield from js("$t.q('#dialog').open")) == "false")
     for f in ("g1.md", "zebra.md"):

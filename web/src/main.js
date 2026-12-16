@@ -390,7 +390,7 @@ function item(r) {
     el("div", { className: "meta", textContent: `${r.kind !== "Note" ? r.kind + " · " : ""}opened ${r.opened} / edited ${r.edited}${r.hits ? ` · ${r.hits} hits` : ""}` }),
     el("div", { className: "actions" },
       button("Copy path", () => run(async () => { await api("copy_path", r.rel); status("Path copied"); })),
-      button("Show in files", () => run(() => api("reveal", r.rel))),
+      button("Show", () => run(() => api("reveal", r.rel)), { title: "Show in files" }),
       button("Rename", () => run(() => rename(r.rel)), { title: "F2" }),
       deleteButton(r.rel)),
   );
