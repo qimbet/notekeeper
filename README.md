@@ -5,6 +5,7 @@ Vim-mode markdown notes for `~/apps/notes` (override: `NOTES_ROOT`). Python + GT
 - Run: `bin/notesapp [--background|--capture|--relink [files]|--quit|file|notes://open?path=...]`
 - Opening a `.md`/`.txt` file from `~/claude-workspace` or `/tmp/claude-*` (or any `notes://` link) copies it into the notes folder and tags it `#claude`. Edits go to the copy, not the original.
 - Tests: `/usr/bin/python3 -m unittest discover -s tests -t .`, `tests/e2e.sh`, `TEST=smoke tests/e2e.sh` (hidden display, fake claude).
+- Scrolling the editor or the preview scrolls the other to the same place.
 - Data: `~/.local/share/notesapp` (database, UI state, conflict copies, restart log). Job queue is the `queue` table.
 - Claude: `claude -p --model haiku` with no tools (`notesapp/claude.py`). Failed calls stay queued and retry on next start, window show or note close.
 - Ctrl+N (window focused): save and close the current note, start a new one (same as Super+Shift+N).

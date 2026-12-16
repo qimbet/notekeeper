@@ -271,6 +271,9 @@ function wikilinks(md) {
 const plain = new MarkdownIt({ linkify: true }).use(wikilinks);
 const math = new MarkdownIt({ linkify: true }).use(katexPlugin.default || katexPlugin, { throwOnError: false }).use(wikilinks);
 for (const md of [plain, math]) {
+  md.core.ruler.push("source-lines", (state) => { // where each block came from, for scroll sync
+    for (const t of state.tokens) if (t.map && t.nesting >= 0) t.attrSet("data-line", t.map[0] + (state.env.first ?? 0));
+  });
   md.validateLink = (url) => !/^\s*(javascript|vbscript|data):/i.test(url) || /^data:image\//i.test(url);
   const image = md.renderer.rules.image;
   md.renderer.rules.image = (tokens, i, options, env, self) => {
@@ -286,13 +289,64 @@ function render() {
   const env = { dir: encodeURI($("#name").title.replace(/[^/]*$/, "")) };
   const text = compose();
   if (note.rel.endsWith(".txt")) out.replaceChildren(el("pre", { textContent: text }));
-  else { const p = split(text, true); out.innerHTML = md.render(stripTags(p.head) + p.rest, env); } // raw HTML is off
+  else {
+    const p = split(text, true), head = stripTags(p.head);
+    env.first = 1 - head.split("\n").length; // number lines as the editor does; the title is above line 0
+    out.innerHTML = md.render(head + p.rest, env); // raw HTML is off
+    delete env.first;
+  }
   if (ui.showRelated && relatedText()) {
     const block = el("div", { className: "related-block" });
-    block.innerHTML = md.render(relatedText(), env);
+    block.innerHTML = md.render(relatedText(), { dir: env.dir });
+    block.querySelectorAll("[data-line]").forEach((n) => n.removeAttribute("data-line"));
     out.append(block);
   }
+  if (main.hasFocus) follow(main.scrollDOM);
 }
+
+// ---------- scroll sync: the top source line of one pane is kept at the top of the other
+let driver = null, driverUntil = 0; // the pane being scrolled; the other one's echo is ignored
+function anchors() { // [editor line (from 0, fractions allowed), preview offset]
+  const out = $("#render"), base = out.getBoundingClientRect().top - out.scrollTop;
+  const list = [[0, 0]];
+  for (const n of out.querySelectorAll("[data-line]")) {
+    const line = +n.dataset.line, top = n.getBoundingClientRect().top - base, last = list[list.length - 1];
+    if (line > last[0] && top > last[1]) list.push([line, top]);
+  }
+  const end = [main.state.doc.lines, out.scrollHeight];
+  while (list.length > 1 && list[list.length - 1][0] >= end[0]) list.pop();
+  list.push(end);
+  return list;
+}
+function between(list, value, from, to) {
+  let i = 1;
+  while (i < list.length - 1 && list[i][from] < value) i++;
+  const a = list[i - 1], b = list[i];
+  return a[to] + (b[to] - a[to]) * Math.min(1, Math.max(0, (value - a[from]) / (b[from] - a[from] || 1)));
+}
+function follow(source) {
+  const editor = main.scrollDOM, out = $("#render");
+  const target = source === editor ? out : editor;
+  const max = source.scrollHeight - source.clientHeight, room = target.scrollHeight - target.clientHeight;
+  if (!note || !source.clientHeight || !target.clientHeight || max <= 0) return;
+  if (driver && driver !== source && performance.now() < driverUntil) return;
+  driver = source; driverUntil = performance.now() + 200;
+  const pad = main.documentPadding.top;
+  let to;
+  if (source.scrollTop <= 1) to = 0;
+  else if (source.scrollTop >= max - 1) to = room;
+  else if (source === editor) {
+    const h = Math.max(0, editor.scrollTop - pad), block = main.lineBlockAtHeight(h);
+    const line = main.state.doc.lineAt(block.from).number - 1 + Math.min(1, (h - block.top) / block.height);
+    to = between(anchors(), line, 0, 1);
+  } else {
+    const line = between(anchors(), out.scrollTop, 1, 0), whole = Math.min(Math.floor(line), main.state.doc.lines - 1);
+    const block = main.lineBlockAt(main.state.doc.line(whole + 1).from);
+    to = pad + block.top + block.height * Math.min(1, line - whole);
+  }
+  target.scrollTop = to;
+}
+for (const pane of [main.scrollDOM, $("#render")]) pane.addEventListener("scroll", () => follow(pane), { passive: true });
 $("#render").addEventListener("click", (e) => {
   const a = e.target.closest("a");
   if (!a) return;

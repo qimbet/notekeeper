@@ -296,6 +296,25 @@ def script(app):
     yield 1500
     check("cursor restored", text("alpha.md").split("\n\n", 1)[1][9] == "^", text("alpha.md"))
 
+    (ROOT / "long.md").write_text("# Long\n\n" + "".join(
+        f"## Part {i}\n\n" + "some words here\n\n" * 4 for i in range(30)))
+    app.send("open", {"ref": "long.md"})
+    yield 1500
+    yield from js("for (const [p, k] of [['editor', '2'], ['preview', '3']]) if ($t.q('#'+p).classList.contains('collapsed')) $t.key(k, {ctrlKey: true}, document.body); 1")
+    check("both text panes open", (yield from js("$t.q('#body .cm-scroller').clientHeight > 0 && $t.q('#render').clientHeight > 0")) == "true")
+    # first line number in view in the editor, and the last heading above the preview's top
+    top = ("(() => { const t = s => $t.q(s).getBoundingClientRect().top;"
+           "const first = (sel, s) => [...document.querySelectorAll(sel)].filter(n => /Part \\d/.test(n.textContent)"
+           " && n.getBoundingClientRect().top >= t(s) - 4)[0]?.textContent.match(/\\d+/)[0];"
+           "return first('#body .cm-line', '#body .cm-scroller') + ',' + first('#render h2', '#render'); })()")
+    for name, pane in (("editor", "#body .cm-scroller"), ("preview", "#render")):
+        yield 500
+        yield from js(f"$t.q('{pane}').scrollTop = $t.q('{pane}').scrollHeight / {2 if name == 'editor' else 4}; 1")
+        yield 800
+        a, b = (yield from js(top)).split(",")
+        check(f"scrolling the {name} moves the other", a.isdigit() and b.isdigit() and int(a) > 3
+              and abs(int(a) - int(b)) <= 1, f"{a},{b}")
+
 
 class Harness(App):
     def do_startup(self):
