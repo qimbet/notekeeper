@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS notes(
   link_off INTEGER NOT NULL DEFAULT 0, linked_hash TEXT, unnamed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS links(src TEXT, target TEXT, line TEXT, PRIMARY KEY(src, target));
 CREATE TABLE IF NOT EXISTS tags(relpath TEXT, tag TEXT, PRIMARY KEY(relpath, tag));
+CREATE TABLE IF NOT EXISTS imports(relpath TEXT PRIMARY KEY, hash TEXT);
 CREATE TABLE IF NOT EXISTS queue(
   id INTEGER PRIMARY KEY, relpath TEXT, job TEXT, force INTEGER DEFAULT 0,
   attempts INTEGER DEFAULT 0, UNIQUE(relpath, job));
@@ -49,12 +50,21 @@ class DB:
             for tag in tags:
                 self.q("INSERT OR IGNORE INTO tags VALUES(?,?)", rel, tag)
 
+    def import_hash(self, rel):
+        rows = self.q("SELECT hash FROM imports WHERE relpath=?", rel)
+        return rows[0]["hash"] if rows else None
+
+    def set_import_hash(self, rel, value):
+        self.q("INSERT OR REPLACE INTO imports VALUES(?,?)", rel, value)
+
     def rename(self, old, new):
         with self.lock:
             self.q("DELETE FROM notes WHERE relpath=?", new)
             self.q("UPDATE notes SET relpath=? WHERE relpath=?", new, old)
             self.q("DELETE FROM tags WHERE relpath=?", new)
             self.q("UPDATE tags SET relpath=? WHERE relpath=?", new, old)
+            self.q("DELETE FROM imports WHERE relpath=?", new)
+            self.q("UPDATE imports SET relpath=? WHERE relpath=?", new, old)
             for col in ("src", "target"):
                 self.q(f"UPDATE OR REPLACE links SET {col}=? WHERE {col}=?", new, old)
             self.q("UPDATE OR REPLACE queue SET relpath=? WHERE relpath=?", new, old)

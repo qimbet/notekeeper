@@ -34,10 +34,10 @@ cp "$P/icon.svg" "$ICON"
 entry() {
   printf '[Desktop Entry]\nType=Application\nName=Notes\nComment=Markdown notes with vim keys\nIcon=%s\nExec=%s\nTerminal=false\n' "$ID" "$1"
 }
-{ entry "$P/bin/notesapp %u"; printf 'Categories=Utility;TextEditor;\nMimeType=text/markdown;x-scheme-handler/notes;\nStartupNotify=true\n'; } > "$APPS"
+{ entry "$P/bin/notesapp %u"; printf 'Categories=Utility;TextEditor;\nMimeType=text/markdown;text/plain;x-scheme-handler/notes;\nStartupNotify=true\n'; } > "$APPS"
 { entry "$P/bin/notesapp --background"; printf 'X-GNOME-Autostart-enabled=true\n'; } > "$AUTO"
 update-desktop-database "$(dirname "$APPS")" 2>/dev/null || true
-xdg-mime default $ID.desktop text/markdown x-scheme-handler/notes
+xdg-mime default $ID.desktop text/markdown text/plain x-scheme-handler/notes
 keybinding add
 K="$SCHEMA.custom-keybinding:$KEY"
 gsettings set "$K" name 'New note (Notes)'

@@ -1,4 +1,5 @@
 """The notes folder and every operation on it. No GUI, no Claude."""
+import hashlib
 import os
 import re
 import subprocess
@@ -38,6 +39,18 @@ def write(path, content):
     if path.exists():
         os.chmod(tmp, path.stat().st_mode & 0o7777)
     os.replace(tmp, path)
+
+
+def digest(content):
+    """Fingerprint of the note's own text, ignoring the Related section."""
+    return hashlib.sha256(T.body_of(content.replace("\r\n", "\n")).rstrip("\n").encode()).hexdigest()
+
+
+def from_claude(path):
+    """Files in Claude's workspace or temp folders."""
+    p = os.path.realpath(path)
+    workspace = os.path.realpath(os.path.expanduser("~/claude-workspace"))
+    return p.startswith((workspace + os.sep, "/tmp/claude-"))
 
 
 class Repo:
@@ -270,7 +283,10 @@ class Repo:
             self.db.q("DELETE FROM links WHERE src=?", rel)
 
     def import_file(self, source):
-        """Copy an outside file into claude/; a re-import refreshes it and keeps Related."""
+        """Copy a file from Claude into the notes folder and tag it #claude.
+
+        Opening it again refreshes the copy, unless the copy was edited here: then it is
+        left alone, and a newer source becomes a second copy."""
         source = os.path.realpath(source)
         if Path(source).suffix.lower() not in EXTS or not os.path.isfile(source):
             raise NoteError("Only .md and .txt files can be imported")
@@ -278,22 +294,30 @@ class Repo:
         if inside:
             return inside
         content = read(source)
+        new = digest(content)
         with self.lock:
             rows = self.db.q("SELECT relpath FROM notes WHERE source_path=?", source)
             rel = next((r["relpath"] for r in rows if (self.root / r["relpath"]).exists()), None)
-            (self.root / "claude").mkdir(exist_ok=True)
             if rel:
                 disk = read(self.root / rel)
-                _, sep, related = T.split_related(disk)
-                if related:
-                    content = T.join_related(T.body_of(content).rstrip("\n"), sep, related)
-                if content != disk:
+                mine, last = digest(disk), self.db.import_hash(rel)
+                if new != mine and mine == last:  # untouched here: refresh
+                    _, sep, related = T.split_related(disk)
+                    if related:
+                        content = T.join_related(T.body_of(content).rstrip("\n"), sep, related)
                     write(self.root / rel, content)
-            else:
-                rel = self.free_name(f"claude/{os.path.basename(source)}")
+                elif new != mine and new != last:  # both changed: keep both
+                    self.db.set(rel, source_path=None)
+                    rel = None
+            if not rel:
+                rel = self.free_name(os.path.basename(source))
                 write(self.root / rel, content)
                 self.db.set_tags(rel, [])
+            tags = self.db.tags(rel)
+            if "claude" not in (t.lower() for t in tags):
+                self.db.set_tags(rel, tags + ["claude"])
             self.db.set(rel, source_path=source, deleted=0)
+            self.db.set_import_hash(rel, new)
         return rel
 
     def touched(self, rel):

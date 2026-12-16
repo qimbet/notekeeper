@@ -15,7 +15,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, WebKit  # noqa: E402
 
 from . import config, text as T  # noqa: E402
 from .pipeline import Pipeline  # noqa: E402
-from .repo import NoteError, Repo, read  # noqa: E402
+from .repo import NoteError, Repo, from_claude, read  # noqa: E402
 from .tray import Tray  # noqa: E402
 
 APP_ID = os.environ.get("NOTESAPP_ID", "local.notesapp.App")
@@ -98,7 +98,11 @@ class App(Gtk.Application):
         path = os.path.normpath(os.path.join(cwd, arg))
         if not os.path.isfile(path):
             raise NoteError(f"No such file: {path}")
-        return self.repo.rel(path) or path
+        rel = self.repo.rel(path)
+        if not rel and from_claude(path):
+            rel = self.repo.import_file(path)
+            self.pipeline.note_closed(rel)
+        return rel or path
 
     def relink(self, paths, cwd):
         rels = [self.repo.rel(os.path.join(cwd, p)) for p in paths] if paths else self.repo.all()

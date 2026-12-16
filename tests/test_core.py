@@ -145,12 +145,19 @@ class Repository(Base):
         src = self.tmp / "plan.md"
         src.write_text("v1\n")
         rel = self.repo.import_file(str(src))
-        self.assertEqual(rel, "claude/plan.md")
+        self.assertEqual(rel, "plan.md")
+        self.assertEqual(self.repo.db.tags(rel), ["claude"])
         self.make(rel, "v1\n\n## Related\n- [[x]]\n")
         self.repo.rename(rel, "renamed")
         src.write_text("v2\n")
-        self.assertEqual(self.repo.import_file(str(src)), "claude/renamed.md")
-        self.assertEqual(self.text("claude/renamed.md"), "v2\n\n## Related\n- [[x]]\n")
+        self.assertEqual(self.repo.import_file(str(src)), "renamed.md")
+        self.assertEqual(self.text("renamed.md"), "v2\n\n## Related\n- [[x]]\n")
+        self.make("renamed.md", "my edit\n")
+        self.assertEqual(self.repo.import_file(str(src)), "renamed.md")
+        self.assertEqual(self.text("renamed.md"), "my edit\n")
+        src.write_text("v3\n")
+        self.assertEqual(self.repo.import_file(str(src)), "plan.md")
+        self.assertEqual((self.text("renamed.md"), self.text("plan.md")), ("my edit\n", "v3\n"))
         with self.assertRaises(NoteError):
             self.repo.import_file("/etc/hostname")
 
