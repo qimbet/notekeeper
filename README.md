@@ -19,6 +19,8 @@ Vim-mode markdown notes for `~/apps/notes` (override: `NOTES_ROOT`). Python + GT
 
 ## Colours
 Hues and saturation come live from `../seasonal-theme/palette.json` (Restart to pick up edits).
+The palette is its own repo: [qimbet/seasonal-theme](https://github.com/qimbet/seasonal-theme).
+Clone it next to this folder, under the name `seasonal-theme`; without it the app uses fallback colours.
 `web/src/style.css` only sets lightness. The app icon is a fixed colour.
 
 ## Deleting
