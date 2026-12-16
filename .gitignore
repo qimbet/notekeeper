@@ -4,3 +4,12 @@ build/
 build.new/
 build.old/
 __pycache__/
+
+# personal data: notes, the tag database and conflict copies normally live outside this folder
+notes/
+claude/
+conflicts/
+*.db
+*.db-*
+*.txt
+*.log
