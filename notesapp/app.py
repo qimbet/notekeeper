@@ -50,7 +50,8 @@ class App(Gtk.Application):
         self.data = config.data_dir()
         self.repo = Repo(config.notes_root(), self.data, trash=trash)
         self.pipeline = Pipeline(self.repo, emit=lambda *a: GLib.idle_add(self.emit_js, *a),
-                                 is_open=lambda rel: rel == self.open_ref)
+                                 is_open=lambda rel: rel == self.open_ref,
+                                 enabled=lambda: self.ui.get("ai", True))
         self.ui = load_json(self.data / "ui.json", {})
         self.restart_state = None
         self.build_window()
@@ -334,8 +335,11 @@ class App(Gtk.Application):
             .open_containing_folder(self.win, None, None)
 
     def api_ui(self, state):
+        turned_on = state.get("ai", True) and not self.ui.get("ai", True)
         self.ui = state
         (self.data / "ui.json").write_text(json.dumps(state))
+        if turned_on:
+            self.pipeline.kick()
 
     # ---------- restart
     def api_restart(self, state):

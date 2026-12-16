@@ -1,11 +1,12 @@
 # notesapp
-Vim-mode markdown notes for `~/apps/notes` (override: `NOTES_ROOT`). Python + GTK4 + WebKitGTK; CodeMirror, markdown-it, KaTeX.
+Vim-mode markdown notes for `~/apps/notes` (override: `NOTES_ROOT`). Python + GTK4 + WebKitGTK; CodeMirror, markdown-it.
 
 - Install / update: `./install.sh` (undo: `./install.sh --remove`). Build only: `./build.sh`.
 - Run: `bin/notesapp [--background|--capture|--relink [files]|--quit|file|notes://open?path=...]`
 - Opening a `.md`/`.txt` file from `~/claude-workspace` or `/tmp/claude-*` (or any `notes://` link) copies it into the notes folder and tags it `#claude`. Edits go to the copy, not the original.
 - Tests: `/usr/bin/python3 -m unittest discover -s tests -t .`, `tests/e2e.sh`, `TEST=smoke tests/e2e.sh` (hidden display, fake claude).
 - Scrolling the editor or the preview scrolls the other to the same place.
+- Defaults menu: sorting, AI organization (Claude naming and linking; while off, jobs wait and run when turned back on), Vim or standard editing. The "Vim: on/off" button above the editor changes only the current run.
 - Data: `~/.local/share/notesapp` (database, UI state, conflict copies, restart log). Job queue is the `queue` table.
 - Claude: `claude -p --model haiku` with no tools (`notesapp/claude.py`). Failed calls stay queued and retry on next start, window show or note close.
 - Ctrl+N (window focused): save and close the current note, start a new one (same as Super+Shift+N).

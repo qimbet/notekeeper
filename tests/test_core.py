@@ -177,6 +177,16 @@ class Linking(Base):
             raise claude.Unavailable("limit reached")
         return {"title": "Filament: order?"} if "title" in schema["properties"] else {"links": self.picks}
 
+    def test_ai_off_keeps_jobs_waiting(self):
+        on = False
+        self.pipe.enabled = lambda: on
+        self.pipe.note_closed("a.md")
+        self.pipe.drain()
+        self.assertEqual((self.calls, self.queued()), ([], 1))
+        on = True
+        self.pipe.drain()
+        self.assertEqual((len(self.calls), self.queued()), (1, 0))
+
     def queued(self):
         return len(self.repo.db.q("SELECT * FROM queue"))
 

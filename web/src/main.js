@@ -1,13 +1,12 @@
 import { EditorView, keymap, drawSelection, highlightActiveLine } from "@codemirror/view";
-import { EditorState, Prec } from "@codemirror/state";
-import { history, defaultKeymap, historyKeymap, indentLess } from "@codemirror/commands";
+import { EditorState, Prec, Compartment } from "@codemirror/state";
+import { history, defaultKeymap, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
 import { syntaxHighlighting, HighlightStyle, indentUnit } from "@codemirror/language";
 import { tags as t, classHighlighter } from "@lezer/highlight";
 import { vim, Vim, getCM } from "@replit/codemirror-vim";
 import MarkdownIt from "markdown-it";
-import katexPlugin from "@vscode/markdown-it-katex";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -35,7 +34,7 @@ let chain = Promise.resolve();
 const run = (fn) => (chain = chain.then(fn).catch((e) => { status(e.message); return false; }));
 
 // ---------- state
-let ui = { panes: { list: true, editor: true, preview: true }, query: "", showRelated: true, latex: false, defaultSort: "date", only: [], hide: [] };
+let ui = { panes: { list: true, editor: true, preview: true }, query: "", showRelated: true, defaultSort: "date", ai: true, vim: true, defaultVim: true, only: [], hide: [] };
 let sort = "date";
 let note = null; // {rel, sep, crlf, baseBody, baseRelated, changed, external}
 let rows = [], selected = null, saveTimer, loading = false;
@@ -95,7 +94,7 @@ function setTags(tags) {
 function toBody() {
   main.focus();
   const cm = getCM(main);
-  if (!main.state.doc.length && !cm.state.vim?.insertMode) Vim.handleKey(cm, "i", "mapping");
+  if (cm && !main.state.doc.length && !cm.state.vim?.insertMode) Vim.handleKey(cm, "i", "mapping");
 }
 function toTags() {
   if (!note || $("#fields").hidden) return;
@@ -115,13 +114,21 @@ const style = HighlightStyle.define([
   { tag: t.heading, class: "tok-heading" }, { tag: t.emphasis, class: "tok-em" }, { tag: t.strong, class: "tok-strong" },
   { tag: [t.link, t.url], class: "tok-link" }, { tag: [t.processingInstruction, t.comment, t.quote], class: "tok-dim" },
 ]);
+const keys = new Compartment(); // vim or standard editing
+const keyMode = () => (ui.vim ? vim() : []);
+const typing = (v) => getCM(v)?.state.vim?.insertMode ?? true; // standard mode is always typing
 function makeState(doc) {
   return EditorState.create({ doc, extensions: [
     Prec.highest(keymap.of([
-      { key: "Tab", run: (v) => { if (getCM(v)?.state.vim?.insertMode) v.dispatch(v.state.replaceSelection("\t"), { scrollIntoView: true }); return true; },
-        shift: (v) => { if (getCM(v)?.state.vim?.insertMode) indentLess(v); return true; } },
+      { key: "Tab", run: (v) => {
+          if (!typing(v)) return true;
+          if (v.state.selection.main.empty) v.dispatch(v.state.replaceSelection("\t"), { scrollIntoView: true });
+          else indentMore(v);
+          return true;
+        },
+        shift: (v) => { if (typing(v)) indentLess(v); return true; } },
     ])),
-    vim(), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
+    keys.of(keyMode()), history(), drawSelection(), highlightActiveLine(), EditorView.lineWrapping,
     indentUnit.of("\t"), EditorState.tabSize.of(4),
     markdown({ base: markdownLanguage, codeLanguages: languages }),
     syntaxHighlighting(style), syntaxHighlighting(classHighlighter),
@@ -269,35 +276,31 @@ function wikilinks(md) {
   });
 }
 const plain = new MarkdownIt({ linkify: true }).use(wikilinks);
-const math = new MarkdownIt({ linkify: true }).use(katexPlugin.default || katexPlugin, { throwOnError: false }).use(wikilinks);
-for (const md of [plain, math]) {
-  md.core.ruler.push("source-lines", (state) => { // where each block came from, for scroll sync
-    for (const t of state.tokens) if (t.map && t.nesting >= 0) t.attrSet("data-line", t.map[0] + (state.env.first ?? 0));
-  });
-  md.validateLink = (url) => !/^\s*(javascript|vbscript|data):/i.test(url) || /^data:image\//i.test(url);
-  const image = md.renderer.rules.image;
-  md.renderer.rules.image = (tokens, i, options, env, self) => {
-    const src = tokens[i].attrGet("src");
-    if (!/^[a-z]+:/i.test(src)) tokens[i].attrSet("src", "notesfile://" + new URL(src, "file://" + env.dir).pathname);
-    return image(tokens, i, options, env, self);
-  };
-}
+plain.core.ruler.push("source-lines", (state) => { // where each block came from, for scroll sync
+  for (const t of state.tokens) if (t.map && t.nesting >= 0) t.attrSet("data-line", t.map[0] + (state.env.first ?? 0));
+});
+plain.validateLink = (url) => !/^\s*(javascript|vbscript|data):/i.test(url) || /^data:image\//i.test(url);
+const image = plain.renderer.rules.image;
+plain.renderer.rules.image = (tokens, i, options, env, self) => {
+  const src = tokens[i].attrGet("src");
+  if (!/^[a-z]+:/i.test(src)) tokens[i].attrSet("src", "notesfile://" + new URL(src, "file://" + env.dir).pathname);
+  return image(tokens, i, options, env, self);
+};
 function render() {
   const out = $("#render");
   if (!note) { out.replaceChildren(); return; }
-  const md = ui.latex ? math : plain;
   const env = { dir: encodeURI($("#name").title.replace(/[^/]*$/, "")) };
   const text = compose();
   if (note.rel.endsWith(".txt")) out.replaceChildren(el("pre", { textContent: text }));
   else {
     const p = split(text, true), head = stripTags(p.head);
     env.first = 1 - head.split("\n").length; // number lines as the editor does; the title is above line 0
-    out.innerHTML = md.render(head + p.rest, env); // raw HTML is off
+    out.innerHTML = plain.render(head + p.rest, env); // raw HTML is off
     delete env.first;
   }
   if (ui.showRelated && relatedText()) {
     const block = el("div", { className: "related-block" });
-    block.innerHTML = md.render(relatedText(), { dir: env.dir });
+    block.innerHTML = plain.render(relatedText(), { dir: env.dir });
     block.querySelectorAll("[data-line]").forEach((n) => n.removeAttribute("data-line"));
     out.append(block);
   }
@@ -599,17 +602,16 @@ $("#tags-clear").onclick = () => run(async () => {
 document.addEventListener("mousedown", (e) => { if (!e.composedPath().some((n) => n.id === "tag-menu" || n.id === "tags" || n.id === "tags-clear")) $("#tag-menu").hidden = true; });
 
 // ---------- toolbar, menus, keys
-function setLatex(on) {
-  ui.latex = on;
-  $("#opt-latex").checked = on;
-  $("#latex").textContent = `LaTeX: ${on ? "on" : "off"}`;
-  $("#latex").setAttribute("aria-pressed", on);
-  saveUi(); render();
-}
-$("#latex").onclick = () => setLatex(!ui.latex);
-$("#opt-latex").onchange = (e) => setLatex(e.target.checked);
-$("#opt-related").onchange = (e) => { ui.showRelated = e.target.checked; saveUi(); render(); };
 $$("[name=defsort]").forEach((r) => (r.onchange = () => { ui.defaultSort = r.value; saveUi(); }));
+function setVim(on) {
+  ui.vim = on;
+  for (const view of [main, rel]) view.dispatch({ effects: keys.reconfigure(keyMode()) });
+  $("#vim").textContent = `Vim: ${on ? "on" : "off"}`;
+  $("#vim").setAttribute("aria-pressed", on);
+}
+$("#vim").onclick = () => { setVim(!ui.vim); saveUi(); main.focus(); };
+$$("[name=defai]").forEach((r) => (r.onchange = () => { ui.ai = r.value === "on"; saveUi(); }));
+$$("[name=defeditor]").forEach((r) => (r.onchange = () => { ui.defaultVim = r.value === "vim"; setVim(ui.defaultVim); saveUi(); }));
 $("#link-off").onchange = (e) => run(async () => { if (note) await api("link_off", note.rel, e.target.checked); });
 $$(".menu > button").forEach((b) => (b.onclick = () => {
   const was = b.parentElement.classList.contains("open");
@@ -671,7 +673,9 @@ run(async () => {
   const init = await api("init");
   ui = { ...ui, ...init.ui, panes: { ...ui.panes, ...init.ui.panes } };
   sort = ui.defaultSort;
-  applyPanes(); syncSearch(); setLatex(ui.latex);
+  applyPanes(); syncSearch(); setVim(ui.defaultVim); render();
+  $(`[name=defai][value=${ui.ai ? "on" : "off"}]`).checked = true;
+  $(`[name=defeditor][value=${ui.defaultVim ? "vim" : "standard"}]`).checked = true;
   $("#opt-related").checked = ui.showRelated;
   $(`[name=defsort][value=${ui.defaultSort}]`).checked = true;
   await refresh();

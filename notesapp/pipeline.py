@@ -25,9 +25,10 @@ def words(s):
 
 
 class Pipeline:
-    def __init__(self, repo, emit=lambda *a: None, is_open=lambda rel: False, ask=claude.ask):
+    def __init__(self, repo, emit=lambda *a: None, is_open=lambda rel: False, ask=claude.ask, enabled=lambda: True):
         self.repo, self.db = repo, repo.db
         self.emit, self.is_open, self.ask = emit, is_open, ask
+        self.enabled = enabled  # AI organization; while off, jobs wait in the queue
         self.wake = threading.Event()
 
     def start(self):
@@ -74,7 +75,7 @@ class Pipeline:
     def drain(self):
         """Run queued jobs, naming first. Stops at the first sign Claude is unavailable."""
         done = set()
-        while True:
+        while self.enabled():
             rows = [r for r in self.db.q("SELECT * FROM queue ORDER BY job='link', id") if r["id"] not in done]
             if not rows:
                 return

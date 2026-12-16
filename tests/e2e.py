@@ -83,11 +83,7 @@ def script(app):
     check("jk leaves insert", mode == "normal" and "jk" not in text("alpha.md"), (mode, text("alpha.md")))
     check("related kept at foot", text("alpha.md").endswith("\n\n## Related\n- [[beta]]\n"), text("alpha.md"))
 
-    math = "$t.q('#render .katex') ? 'math' : 'plain'"
-    check("latex off", (yield from js(math)) == "plain")
-    yield from js("$t.q('#latex').click()")
-    yield 500
-    check("latex on", (yield from js(math)) == "math")
+    check("no latex rendering", (yield from js("!$t.q('#render .katex') && $t.q('#render').textContent.includes('$E=mc^2$')")) == "true")
     yield from js("[...document.querySelectorAll('#notes > li')].find(l => l.dataset.rel === 'alpha.md').querySelector('.expand').click()")
     yield 600
     assoc = yield from js("$t.q('.assoc').textContent")
@@ -314,6 +310,23 @@ def script(app):
         a, b = (yield from js(top)).split(",")
         check(f"scrolling the {name} moves the other", a.isdigit() and b.isdigit() and int(a) > 3
               and abs(int(a) - int(b)) <= 1, f"{a},{b}")
+
+    pick = lambda name, value: js(f"$t.q('[name={name}][value={value}]').click(); 1")
+    yield from pick("defeditor", "standard")
+    yield from js("$t.cm().focus(); $t.type('zq'); 1")
+    yield 1500
+    check("standard editor types at once", "zq" in text("long.md") and app.ui["defaultVim"] is False)
+    check("no vim cursor in standard", (yield from js("!document.querySelector('#body .cm-fat-cursor')")) == "true")
+    yield from pick("defeditor", "vim")
+    yield 500
+    check("vim comes back", (yield from js("!!document.querySelector('#body .cm-vimMode, #body .cm-fat-cursor, #body .cm-vimCursorLayer')")) == "true")
+    yield from pick("defai", "off")
+    yield 500
+    check("defaults stored", app.ui["ai"] is False and not app.pipeline.enabled())
+    yield from js("$t.q('#vim').click()")
+    yield 500
+    check("vim button toggles", (yield from js("$t.q('#vim').textContent")) == "Vim: off" and app.ui["vim"] is False
+          and app.ui["defaultVim"] is True)
 
 
 class Harness(App):

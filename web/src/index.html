@@ -1,7 +1,7 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' notesfile: data: https:; font-src 'self' data:">
-<link rel="stylesheet" href="katex/katex.min.css"><link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css"></head>
 <body>
 <nav id="menubar">
   <div class="menu"><button>View</button><div class="drop">
@@ -9,13 +9,18 @@
     <label><input type="checkbox" data-pane="editor"> Editor <kbd>Ctrl+2</kbd></label>
     <label><input type="checkbox" data-pane="preview"> Preview <kbd>Ctrl+3</kbd></label>
     <label><input type="checkbox" id="opt-related"> Related section in preview</label>
-    <label><input type="checkbox" id="opt-latex"> LaTeX mode</label>
   </div></div>
   <div class="menu"><button>Defaults</button><div class="drop">
     <div class="head">Sorting</div>
     <label><input type="radio" name="defsort" value="date"> By date</label>
     <label><input type="radio" name="defsort" value="opened"> By times opened</label>
     <label><input type="radio" name="defsort" value="edited"> By times edited</label>
+    <div class="head">AI-enabled notes organization</div>
+    <label><input type="radio" name="defai" value="on"> On</label>
+    <label><input type="radio" name="defai" value="off"> Off</label>
+    <div class="head">Text editor</div>
+    <label><input type="radio" name="defeditor" value="vim"> Vim</label>
+    <label><input type="radio" name="defeditor" value="standard"> Standard</label>
   </div></div>
   <button id="restart">Restart</button>
   <span id="status"></span>
@@ -33,7 +38,7 @@
   <button class="rail" data-rail="editor">Editor</button>
   <section id="editor">
     <header data-collapse="editor" title="Click to collapse (Ctrl+2)"><span id="name">No note open</span><span class="spacer"></span><span id="saved"></span></header>
-    <div class="bar options"><button id="latex" title="LaTeX mode in the preview">LaTeX: off</button>
+    <div class="bar options"><button id="vim" title="Vim keys in the editor">Vim: on</button>
       <label id="linking" hidden><input type="checkbox" id="link-off"> Turn off linking for this document</label></div>
     <div id="fields" hidden><input id="title" placeholder="Title" autocomplete="off">
       <input id="taglist" placeholder="Tags, separated by commas (Ctrl+T)" autocomplete="off" spellcheck="false"></div>
