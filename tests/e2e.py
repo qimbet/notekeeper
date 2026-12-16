@@ -194,6 +194,9 @@ def script(app):
     check("x clears tag filters", got.startswith("Tags ▾|") and got != "Tags ▾|1", got)
     yield from shot("tagclear")
     yield from js("$t.q('#tags').click()")
+    yield from js("$t.q('#body .cm-content').focus(); $t.key('f', {ctrlKey: true}, $t.cm()); 1")
+    got = yield from js("document.activeElement.id")
+    check("ctrl-f jumps to search", got == "search", got)
     yield from js("$t.q('#new').click()")
     yield 1200
     got = yield from js("document.activeElement.id + '|' + $t.q('#title').value")

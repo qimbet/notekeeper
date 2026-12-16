@@ -575,7 +575,7 @@ window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
   const pane = { 1: "list", b: "list", 2: "editor", 3: "preview" }[key];
   const action = pane ? () => setPane(pane, !ui.panes[pane])
-    : { n: newNote, p: toList, t: toTags, s: () => run(save) }[key];
+    : { n: newNote, p: toList, f: toList, t: toTags, s: () => run(save) }[key];
   if (!action || e.shiftKey) return;
   e.preventDefault(); e.stopPropagation();
   action();

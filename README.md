@@ -30,3 +30,5 @@ Tags are stored in the app database (`~/.local/share/notesapp/notes.db`), not in
 rename made in the app. A file moved or renamed outside the app loses them. A `#tag` line already in a file
 still counts, and is removed from the file the next time you change that note. This replaces the on-disk
 format described above.
+
+Ctrl+F jumps to the search box (as does Ctrl+P). In the editor this replaces vim's Ctrl+F page-down.
