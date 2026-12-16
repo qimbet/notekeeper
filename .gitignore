@@ -1,0 +1,6 @@
+.tools/
+web/node_modules/
+build/
+build.new/
+build.old/
+__pycache__/

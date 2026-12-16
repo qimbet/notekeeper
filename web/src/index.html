@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' notesfile: data: https:; font-src 'self' data:">
+<link rel="stylesheet" href="katex/katex.min.css"><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menubar">
+  <div class="menu"><button>View</button><div class="drop">
+    <label><input type="checkbox" data-pane="list"> Note list <kbd>Ctrl+1</kbd></label>
+    <label><input type="checkbox" data-pane="editor"> Editor <kbd>Ctrl+2</kbd></label>
+    <label><input type="checkbox" data-pane="preview"> Preview <kbd>Ctrl+3</kbd></label>
+    <label><input type="checkbox" id="opt-related"> Related section in preview</label>
+    <label><input type="checkbox" id="opt-latex"> LaTeX mode</label>
+  </div></div>
+  <div class="menu"><button>Defaults</button><div class="drop">
+    <div class="head">Sorting</div>
+    <label><input type="radio" name="defsort" value="date"> By date</label>
+    <label><input type="radio" name="defsort" value="opened"> By times opened</label>
+    <label><input type="radio" name="defsort" value="edited"> By times edited</label>
+  </div></div>
+  <button id="restart">Restart</button>
+  <span id="status"></span>
+</nav>
+<main>
+  <button class="rail" data-rail="list">Notes</button>
+  <section id="list">
+    <header data-collapse="list" title="Click to collapse (Ctrl+1)">Notes</header>
+    <div class="bar"><input id="search" placeholder="Search titles, tags, text" autocomplete="off" spellcheck="false"><button id="clear" title="Clear">×</button></div>
+    <div class="bar"><button id="tags" title="Filter by tag">Tags ▾</button><div id="tag-menu" hidden></div></div>
+    <div class="bar"><span id="sorts"><button data-sort="date">Date</button><button data-sort="opened">Opened</button><button data-sort="edited">Edited</button></span></div>
+    <ul id="notes" tabindex="0"></ul>
+  </section>
+  <button class="rail" data-rail="editor">Editor</button>
+  <section id="editor">
+    <header data-collapse="editor" title="Click to collapse (Ctrl+2)"><span id="name">No note open</span><span class="spacer"></span><span id="saved"></span></header>
+    <div class="bar options"><button id="latex" title="LaTeX mode in the preview">LaTeX: off</button>
+      <label id="linking" hidden><input type="checkbox" id="link-off"> Turn off linking for this document</label></div>
+    <div id="fields" hidden><input id="title" placeholder="Title" autocomplete="off">
+      <input id="taglist" placeholder="Tags, separated by commas (Ctrl+T)" autocomplete="off" spellcheck="false"></div>
+    <div id="body"></div>
+    <div id="drawer" hidden><div id="related"></div><button id="related-toggle"></button></div>
+  </section>
+  <button class="rail" data-rail="preview">Preview</button>
+  <section id="preview"><header data-collapse="preview" title="Click to collapse (Ctrl+3)">Preview</header><article id="render"></article></section>
+</main>
+<dialog id="dialog"><form method="dialog"><p id="dlg-text"></p><input id="dlg-input" spellcheck="false">
+  <label id="dlg-check-row"><input type="checkbox" id="dlg-check"> <span></span></label>
+  <menu><button value="cancel">Cancel</button><button value="ok" id="dlg-ok">OK</button></menu></form></dialog>
+<script type="module" src="theme-load.js"></script>
+<script src="app.js"></script>
+</body></html>

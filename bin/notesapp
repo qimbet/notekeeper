@@ -1,0 +1,5 @@
+#!/bin/sh
+# Launcher: runs the last good build.
+P=$(dirname "$(dirname "$(readlink -f "$0")")")
+[ -d "$P/build" ] || "$P/build.sh" || exit 1
+NOTESAPP_PROJECT="$P" PYTHONPATH="$P/build" exec /usr/bin/python3 -P -m notesapp "$@"
