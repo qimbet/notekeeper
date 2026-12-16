@@ -103,9 +103,9 @@ function toTags() {
   $("#taglist").focus();
 }
 for (const [id, next, back] of [["title", () => $("#taglist").focus(), null], ["taglist", toBody, () => $("#title").focus()]]) {
-  $("#" + id).oninput = () => edited();
+  $("#" + id).oninput = (e) => edited(e?.data === " ");
   $("#" + id).onkeydown = (e) => {
-    if (e.key === "Tab" || e.key === "Enter") { e.preventDefault(); (e.shiftKey ? back : next)?.(); }
+    if (e.key === "Tab" || e.key === "Enter") { e.preventDefault(); run(save); (e.shiftKey ? back : next)?.(); }
     else if (e.key === "Escape") { e.preventDefault(); main.focus(); }
   };
 }
@@ -126,7 +126,12 @@ function makeState(doc) {
     markdown({ base: markdownLanguage, codeLanguages: languages }),
     syntaxHighlighting(style), syntaxHighlighting(classHighlighter),
     keymap.of([...defaultKeymap, ...historyKeymap]),
-    EditorView.updateListener.of((u) => { if (u.docChanged && !loading) edited(); }),
+    EditorView.updateListener.of((u) => {
+      if (!u.docChanged || loading) return;
+      let word = false; // a space or newline was typed: save at once
+      u.changes.iterChanges((_a, _b, _c, _d, added) => { word ||= /[ \n]/.test(added.toString()); });
+      edited(word);
+    }),
   ] });
 }
 const main = new EditorView({ state: makeState(""), parent: $("#body") });
@@ -141,12 +146,13 @@ function replaceDoc(view, text) {
   loading = false;
 }
 
-function edited() {
+function edited(now = false) {
   if (!note) return;
   $("#saved").textContent = "unsaved";
   syncRow();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => run(save), 1000);
+  if (now) run(save);
+  else saveTimer = setTimeout(() => run(save), 1000);
   render();
 }
 

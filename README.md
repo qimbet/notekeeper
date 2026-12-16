@@ -32,4 +32,4 @@ still counts, and is removed from the file the next time you change that note. T
 format described above.
 
 Ctrl+F jumps to the search box (as does Ctrl+P). In the editor this replaces vim's Ctrl+F page-down.
-Notes save 1 second after you stop typing, and every 10 seconds while you keep typing.
+Notes save at every space or newline, 1 second after you stop typing, and every 10 seconds regardless.

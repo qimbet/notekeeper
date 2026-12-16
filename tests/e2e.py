@@ -205,6 +205,9 @@ def script(app):
     yield from js("$t.item('steady.md').click()")
     yield 900
     yield from js("$t.cm().focus(); $t.key('G', {}, $t.cm()); $t.key('o', {}, $t.cm()); 1")
+    yield from js("$t.type('word ')")
+    yield 300  # well inside the 1 s pause
+    check("saves at a space", "word " in text("steady.md"), text("steady.md"))
     for _ in range(24):  # a key every 0.5 s, so the 1 s pause never happens
         yield from js("$t.type('x')")
         yield 500
