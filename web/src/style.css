@@ -111,7 +111,7 @@ header[data-collapse] { border-bottom-color: var(--top); }
 header[data-collapse]:hover, .rail:hover { background: var(--top); }
 .bar, #fields, #related-toggle { background: var(--panel); }
 /* fixed width, so the button does not move between the two clicks */
-.actions button { padding: 2px 4px; border-color: hsl(var(--hue) var(--sat) 38%); background: var(--field); }
+.actions button { padding: 2px 4px; border-color: hsl(var(--hue) var(--sat) 38%); background: transparent; }
 .actions button:hover { background: var(--panel); border-color: var(--fg); }
 .actions .delete { flex: 1; min-width: 0; } /* takes the rest of the row, whatever its label */
 .actions .delete.armed { background: var(--bar); color: var(--on-bar); }
