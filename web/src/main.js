@@ -179,6 +179,9 @@ async function save() {
   return true;
 }
 
+// The timer in edited() restarts on every key, so this saves during non-stop typing.
+setInterval(() => { if (dirty()) run(save); }, 10000);
+
 // Pick up changes the linker made to the open note.
 async function reload() {
   if (!note) return;

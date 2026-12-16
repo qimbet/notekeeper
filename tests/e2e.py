@@ -199,6 +199,19 @@ def script(app):
     yield from js("$t.q('#body .cm-content').focus(); $t.key('f', {ctrlKey: true}, $t.cm()); 1")
     got = yield from js("document.activeElement.id")
     check("ctrl-f jumps to search", got == "search", got)
+    (ROOT / "steady.md").write_text("start\n")
+    yield from js("$t.q('#search').oninput(); 1")
+    yield 700
+    yield from js("$t.item('steady.md').click()")
+    yield 900
+    yield from js("$t.cm().focus(); $t.key('G', {}, $t.cm()); $t.key('o', {}, $t.cm()); 1")
+    for _ in range(24):  # a key every 0.5 s, so the 1 s pause never happens
+        yield from js("$t.type('x')")
+        yield 500
+    check("saves during non-stop typing", "xxxxx" in text("steady.md"), text("steady.md"))
+    yield from js("$t.key('Escape', {keyCode: 27}, $t.cm()); $t.ex('q')")
+    yield 2500
+    (ROOT / "steady.md").unlink()
     yield from js("$t.q('#new').click()")
     yield 1200
     got = yield from js("document.activeElement.id + '|' + $t.q('#title').value")
