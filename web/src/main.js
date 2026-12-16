@@ -568,6 +568,8 @@ const newNote = () => run(async () => {
   $("#title").focus();
 });
 
+$("#new").onclick = newNote;
+
 window.addEventListener("keydown", (e) => {
   if (!e.ctrlKey || e.altKey || e.metaKey || $("#dialog").open) return;
   const key = e.key.toLowerCase();

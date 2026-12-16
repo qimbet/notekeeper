@@ -194,6 +194,13 @@ def script(app):
     check("x clears tag filters", got.startswith("Tags ▾|") and got != "Tags ▾|1", got)
     yield from shot("tagclear")
     yield from js("$t.q('#tags').click()")
+    yield from js("$t.q('#new').click()")
+    yield 1200
+    got = yield from js("document.activeElement.id + '|' + $t.q('#title').value")
+    check("new note button", got == "title|", got)
+    yield from shot("newbutton")
+    yield from js("$t.ex('q')")
+    yield 2000
     (ROOT / "tagged.md").unlink()
 
     yield from js("const s = $t.q('#search'); s.value = 'thought'; s.oninput(); 1")
@@ -231,6 +238,9 @@ def script(app):
     yield 400
     state = yield from js("['list','editor','preview'].map(i => $t.q('#'+i).classList.contains('collapsed')).join()")
     check("one pane stays open", state == "false,true,true", state)
+    rails = yield from js("[...document.querySelectorAll('.rail.shown')].map(r => r.offsetWidth).join()")
+    check("collapsed bars are wide", rails == "40,40", rails)
+    yield from shot("rails")
     yield from js("$t.key('2', {ctrlKey: true}, document.body); $t.key('3', {ctrlKey: true}, document.body); 1")
 
     yield from js("$t.item('beta.md').querySelector('.actions button:nth-child(3)').click()")

@@ -32,7 +32,7 @@ header { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-
 #name { overflow: hidden; text-overflow: ellipsis; }
 #saved, #linking { color: var(--dim); font-size: 12px; }
 #latex[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
-.rail { display: none; width: 22px; flex: none; writing-mode: vertical-rl; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--dim); padding: 8px 0; }
+.rail { display: none; width: 40px; flex: none; writing-mode: vertical-rl; font-weight: 700; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--dim); padding: 8px 0; }
 .collapsed { display: none; }
 .rail.shown { display: block; }
 #search { flex: 1; min-width: 0; }
@@ -116,3 +116,8 @@ header[data-collapse]:hover, .rail:hover { background: var(--top); }
 .actions .delete { flex: 1; min-width: 0; } /* takes the rest of the row, whatever its label */
 .actions .delete.armed { background: var(--bar); color: var(--on-bar); }
 .meta:empty { display: none; }
+#new { flex: 1; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 6px 10px;
+  font-size: 15px; font-weight: 700; background: var(--bar); color: var(--on-bar); border-color: var(--top); border-radius: 6px; box-shadow: 0 2px 6px #0004; }
+#new:hover { background: var(--top); border-color: var(--top); }
+#new:active { box-shadow: none; transform: translateY(1px); }
+#new kbd { margin: 0; color: inherit; opacity: .8; font-weight: 400; }
