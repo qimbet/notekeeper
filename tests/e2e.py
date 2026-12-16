@@ -173,6 +173,8 @@ def script(app):
     yield 700
     yield from js("$t.q('#tag-menu [data-tag=project] .only').click()")
     yield 900
+    widths = yield from js("[...$t.q('#tag-menu [data-tag=project]').querySelectorAll('button')].map(b => b.offsetWidth >= 64).join()")
+    check("only/hide are wide", widths == "true,true", widths)
     check("tag only", (yield from js(listed)) == "tagged.md")
     yield from shot("tags")
     yield from js("$t.q('#tag-menu [data-tag=project] .hide').click()")
@@ -191,7 +193,7 @@ def script(app):
     yield from js("$t.q('#tags-clear').click()")
     yield 700
     got = yield from js("$t.q('#tags').textContent + '|' + document.querySelectorAll('#notes > li[data-rel]').length")
-    check("x clears tag filters", got.startswith("Tags ▾|") and got != "Tags ▾|1", got)
+    check("x clears tag filters", got.startswith("Filter index by tags ▾|") and not got.endswith("|1"), got)
     yield from shot("tagclear")
     yield from js("$t.q('#tags').click()")
     yield from js("$t.q('#body .cm-content').focus(); $t.key('f', {ctrlKey: true}, $t.cm()); 1")

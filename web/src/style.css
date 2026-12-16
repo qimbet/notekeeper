@@ -121,3 +121,4 @@ header[data-collapse]:hover, .rail:hover { background: var(--top); }
 #new:hover { background: var(--top); border-color: var(--top); }
 #new:active { box-shadow: none; transform: translateY(1px); }
 #new kbd { margin: 0; color: inherit; opacity: .8; font-weight: 400; }
+#tag-menu [data-tag] button { min-width: 64px; padding: 3px 8px; border-color: var(--line); }

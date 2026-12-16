@@ -322,7 +322,7 @@ $$("[data-pane]").forEach((c) => (c.onchange = () => setPane(c.dataset.pane, c.c
 async function refresh() {
   rows = await api("list", ui.query, sort, ui.only, ui.hide);
   const n = ui.only.length + ui.hide.length;
-  $("#tags").textContent = `Tags${n ? ` (${n})` : ""} ▾`;
+  $("#tags").textContent = `Filter index by tags${n ? ` (${n})` : ""} ▾`;
   $("#tags").classList.toggle("active", n > 0);
   if (!rows.some((r) => r.rel === selected)) selected = rows[0]?.rel ?? null;
   drawList();
